@@ -10,12 +10,17 @@
 
 ### Features
 
+- feat: |Mailbox| Add on-demand summaries and in-place translation, including HTML emails. Readers can switch back to the original while a summary is loading, and switching between desktop and mobile readers restores the original. Enable the site's AI service with `ENABLE_MAIL_PROCESSING` (off by default). It supports Workers AI, OpenAI Chat Completions, OpenAI Responses, and Claude Messages and uses the existing AI address allowlist. The translation language can be selected in Mailbox Settings (#1243, #1244).
 - feat: |Mailbox| Add `ENABLE_ADDRESS_EXPIRY` feature flag (default `false`); when enabled, support optional `expiresAt` expiration when creating addresses via API (`/api/new_address`, `/admin/new_address`) and Web UI (defaults to never expiring), enforce expiry in shared mailbox auth and single-address user checks, and clean up expired addresses in bounded cron batches; upgrade database schema to `v0.0.11` (migrate database before enabling; actual deletion depends on cron schedule and cleanup progress; disabling pauses enforcement and cleanup without erasing saved deadlines; existing deployments must run `Admin -> Quick Setup -> Database -> Migrate Database`, or `db/2026-11-18-address-expires-at.sql` if already on `v0.0.10`)
 
 ### Bug Fixes
 
+- fix: |Mailbox| Translate the mailbox expiry column in the admin and user lists into Spanish, Brazilian Portuguese, Japanese, and German
+- fix: |SMTP Proxy| Send `basic_password` as `x-custom-auth` when sending mail, so SMTP sends no longer fail with 401 when the worker sets `PASSWORDS`
+
 ### Improvements
 
+- feat: |Mailbox| Display an `Expired (Pending Deletion)` status tag in Admin `Mailbox Management -> Mailboxes` and user mailbox lists for expired mailboxes awaiting scheduled or manual cleanup
 - refactor: |Mail Parsing| Extract backend mail parsing into a shared module without changing parsing behavior or WASM selection
 - refactor: |Address Expiry| Extract shared expiry checks, remove duplicate queries and fallback wrappers, validate the format and time zone of `expiresAt` (a valid future date before 2100 UTC), omit `expires_at` from creation responses, and add the expiry column only during version migration
 
