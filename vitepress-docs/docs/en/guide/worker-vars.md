@@ -21,6 +21,7 @@ Unless an entry or its notes describe a different fallback, a `Text/JSON` boolea
 | `ENABLE_USER_DELETE_EMAIL` | Text/JSON   | No       | Whether to allow users to delete emails                                | `false`              | `true` |
 | `ENABLE_MAIL_READ_STATUS`  | Text/JSON   | No       | Enables read/unread mail state. Upgrade the database schema before enabling | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING`   | Text/JSON   | No       | Enable on-demand summaries and translation via the [site AI service](./feature/ai-extract#mail-processing), independently of automatic extraction | `false` | `true` |
+| `ENABLE_CUSTOM_MAIL_PROCESSING` | Text/JSON | No | Allow [browser-configured models](./feature/ai-extract#custom-mail-models) for mailboxes without access to a site model | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING_READ_FROM_SERVER` | Text/JSON | No | Read and parse the stored email for summaries and translation instead of accepting browser-provided content | `false` | `true` |
 | `MAIL_PROCESSING_MAX_INPUT_LENGTH` | Text/JSON | No | Model input character limit for both modes, up to 120,000; the model's own limits still apply | `24000` | `36000` |
 | `MAIL_PROCESSING_PROVIDER` | Text        | When enabled | Site-model provider for on-demand summaries and translation | None | `workers-ai` |
@@ -127,6 +128,7 @@ When `ADMIN_API_IP_WHITELIST` is unset or empty, source IPs are not restricted. 
 | `REMOVE_EXCEED_SIZE_ATTACHMENT` | Text/JSON | No       | If attachment exceeds 2MB, remove it; email may lose some information due to parsing                                   | `false`              | `true`                     |
 | `REMOVE_ALL_ATTACHMENT`         | Text/JSON | No       | Remove all attachments; email may lose some information due to parsing                                                 | `false`              | `true`                     |
 | `ENABLE_MAIL_GZIP`              | Text/JSON | No       | When enabled, new emails are gzip-compressed and stored in `raw_blob` column to save D1 database space. Existing plaintext `raw` data is automatically compatible for reading. **Run database migration first (`Admin -> Quick Setup -> Database -> Migrate Database` or `POST /admin/db_migration`) to ensure the `raw_blob` column exists before enabling. This feature adds compression/decompression CPU overhead, so enabling it on a paid Cloudflare Worker plan is recommended.** | `false` | `true` |
+| `ENABLE_RAW_MAIL_CHUNKS`        | Text/JSON | No       | When enabled, new mail whose raw content (or gzip data) exceeds 1,000,000 bytes is stored in chunks in the `raw_mail_chunks` table, so it no longer fails D1's 2MB row limit. **Only this feature needs the database migration (`Admin -> Quick Setup -> Database -> Migrate Database` or `POST /admin/db_migration`); before the migration, mail is stored as before even when enabled.** After turning it off, new mail is stored the old way and chunked mail stays readable | `false` | `true` |
 | `CLEANUP_BATCH_SIZE`            | Number    | No       | Per-run limit for built-in mail, sent-mail, and address cleanup tasks, valid range `1-5000`. Smaller values reduce per-run D1 pressure; larger values clear backlogs faster | `3000` | `3000` |
 
 > [!NOTE]
@@ -229,7 +231,7 @@ Admin or `SUBDOMAIN_FORWARD_ADDRESS_LIST` rules targeting addresses under domain
 >
 > Domain, sender and recipient filters must all match; empty filters are ignored. Regex matching is case-insensitive against the full envelope address, not MIME headers. For example, `{"domains":["example.com"],"forward":"admin@example.com","recipientPatterns":["^[^@]*admin[^@]*@"]}` routes recipients containing `admin` to the internal admin mailbox. Disable “Block receive unknown address email” if the original recipient is not a registered mailbox. Existing rejection, forwarding and deletion behavior is unchanged; no database migration is required.
 >
-> Regex pattern max length is 200 characters to prevent ReDoS attacks
+> The forwarding pattern limit is 200 characters. Review regular expressions for expensive backtracking; the length limit alone does not prevent ReDoS.
 >
 > ```toml
 > SUBDOMAIN_FORWARD_ADDRESS_LIST = """

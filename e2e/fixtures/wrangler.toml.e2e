@@ -1,7 +1,7 @@
 name = "cloudflare_temp_email"
 main = "../e2e/fixtures/worker.ts"
 compatibility_date = "2025-04-01"
-compatibility_flags = [ "nodejs_compat" ]
+compatibility_flags = [ "nodejs_compat", "global_fetch_strictly_public" ]
 keep_vars = true
 
 [vars]
@@ -20,6 +20,7 @@ BLACK_LIST = "blocked-sender.e2e.invalid"
 ENABLE_USER_CREATE_EMAIL = true
 ENABLE_USER_DELETE_EMAIL = true
 ENABLE_MAIL_READ_STATUS = true
+ENABLE_RAW_MAIL_CHUNKS = true
 ENABLE_ADDRESS_EXPIRY = true
 ENABLE_REDEEM_CODE = true
 REDEEM_CODE_URL = "https://example.com/redeem-codes"
